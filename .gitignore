@@ -1,0 +1,31 @@
+# Firmware binaries, bootloader images, and archives (NEVER commit)
+*.bin
+*.zip
+*.img
+*.uf2
+*.hex
+*.elf
+backup/
+v19/
+v20/
+
+# Raw HID/BT captures (may contain device MAC addresses)
+*report07_map*
+*.pcap
+*.pcapng
+*.btsnoop*
+captures/
+
+# Python cache & environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
