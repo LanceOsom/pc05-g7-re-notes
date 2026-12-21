@@ -34,6 +34,7 @@ python patch_pc05_g7.py --input PC05_V2.0.bin --output PC05_V2.0_g7_draft.bin
   - `Report 0x07` (`len >= 11`): `buf[1]` LX, `buf[2]` LY (inverted), `buf[3]` RX, `buf[4]` RY (inverted; live `+32767` Up / `-32512` Down), `buf[5]` low nibble 0-based hat (`0..7`, `0xF` neutral), `buf[6..7]` buttons (`A/B/X/Y/LB/RB/View/Menu/L3/R3`), `buf[8]` LT (`0..255`), `buf[9]` RT (`0..255`).
   - `Col01 Report 0x02`: `buf[1]` bit 7 caches Home into `[r7+0]` and RMW-sets `[r4+4]` bit 17 (`0x00020000`), driving both Switch Home and XInput Guide (`0x0400`).
   - Back paddles mapped onboard by the controller emit `A` (`0x1000`) and `B` (`0x2000`) normally through PC05.
+- **Nintendo Switch Pro USB Mode:** **Verified live** on Draft v2 (`5eb062947b64019ddd885da78940fbf799073d0adc5aacb703b12ec63d51aca4`).
 - **Rumble No-Op (`Patch 6`):** G7 Pro `Col02` advertises `OutLen=0`. Both `w4` callers (`0x1000de9e`, `0x1000df04`) do **not** NULL-check `w4`, so `idx 8`'s `w4` slot (`0x0145c0`) is repointed from `0x1001641F` to existing stock leaf stub `0x1000E0B1` (`movs r0, #0; bx lr`). Live `XInputSetState(0, 32000, 32000)` (`0.5s` on, then `0,0`) passed with **`drops=0`, `errors=0`**, continuous ~315 Hz packet flow (`+158` during / `+318` post), and zero PnP error devices.
 
 ## Known Limits
@@ -41,7 +42,6 @@ python patch_pc05_g7.py --input PC05_V2.0.bin --output PC05_V2.0_g7_draft.bin
 - **`Share` / Switch `Capture` (`slot 15`):** Currently disabled (`0xFF`). Not exposed over PC05 XInput mode; capturing its raw BT bit requires a brief direct Windows BT session.
 - **`Report 0x02` Defensive Edges:** Non-Home `buf[1]` bits (`0x01..0x7F`) or `buf[2]` consumer keys can clear cached Home while Home is held (see [docs/offsets.md](docs/offsets.md) for the offline fuzzer summary and `len == 0` guard note; `buf[2]` check is outside the remaining `6` B cave headroom).
 - **`Controller (FMD U Disk)` in `joy.cpl`:** Stale per-user Windows registry cache (`HKCU\System\CurrentControlSet\Control\MediaProperties\PrivateProperties\Joystick\OEM\VID_045E&PID_028E\OEMName`), **not** a firmware string. The live PC05 HID product string is `Controller (GuliKit X)`.
-- **Switch Console Smoke Test:** Live **Nintendo Switch Pro USB mode** verification on Switch hardware is still pending.
 - **Idle Stick Offset (XInput only):** G7 Pro 8-bit sticks idle slightly off `0x80`, appearing as small values in un-deadzoned XInput. Switch Pro mode (`0x10015bf2`) already enforces a `0x12c` (`~14.6%`) deadzone.
 
 ## Bootloader Rollback (Stock Recovery)
