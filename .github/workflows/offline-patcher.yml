@@ -1,0 +1,31 @@
+name: Offline patcher safety checks
+on:
+  push:
+    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','tests/browser_smoke.cjs','.github/workflows/offline-patcher.yml']
+  pull_request:
+    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','tests/browser_smoke.cjs','.github/workflows/offline-patcher.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify Python syntax
+        run: python -m py_compile patch_pc05_g7.py
+      - name: Offline UI and synthetic parity checks
+        run: node --test tests/offline_patcher.test.cjs
+      - name: Real offline Chrome file picker and drag-drop smoke test
+        run: node tests/browser_smoke.cjs
+      - name: Upload actual browser screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-patcher-browser-screenshots
+          path: test-artifacts/*.png
+          if-no-files-found: error

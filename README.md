@@ -11,6 +11,15 @@ Reverse-engineering notes and a standalone, stdlib-only Python CLI patcher for e
 | Stock `PC05_V2.0.bin` (required input) | `88,392` B | `9a3201856e40f64e3a9612e8696f13d62c8c0d9d9c6e4ad0f0b8d05ca19dd37d` |
 | Patched Draft v2 (reference output) | `88,392` B | `5eb062947b64019ddd885da78940fbf799073d0adc5aacb703b12ec63d51aca4` |
 
+## Offline browser patcher (no Python needed)
+
+1. Download [`pc05_g7_offline.html`](pc05_g7_offline.html) as a standalone file (GitHub's **Download raw file** button), then open the saved HTML in a modern browser. You may disconnect from the internet first.
+2. Read the experimental/brick-risk warning and retain your original stock backup.
+3. Choose or drag-and-drop your official PC05 V2.0 stock file. The tool checks its exact length, SHA-256, all five original-byte guards, and the exact patched Draft v2 SHA-256.
+4. Download the separate `PC05_V2.0_g7_draft.bin` only after all checks pass. Choose a separate save location; do not overwrite the untouched stock backup.
+
+The HTML contains six fixed patch writes matching the Python CLI, not a complete firmware image. It never uploads, opens hardware, or flashes your receiver. Web Crypto must be available in the local browser; otherwise the tool stops and you can use the Python CLI below. Previously verified hardware is the **GuliKit Hyperlink 2 PC05 V2.0 + GameSir G7 Pro Wuchang + Nintendo Switch Pro USB mode**; other versions and variants are unverified. The existing [known limits](#known-limits) and [stock recovery steps](#bootloader-rollback-stock-recovery) still apply. Browser patcher tests use synthetic non-firmware fixtures only and are not new hardware verification.
+
 ## CLI Usage
 
 Requires Python 3 (standard library only; zero external dependencies).

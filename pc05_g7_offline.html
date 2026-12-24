@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Hyperlink 2 PC05 V2.0 • G7 Pro offline patcher</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#13171c;color:#edf1f5}
+body{max-width:760px;margin:0 auto;padding:24px;line-height:1.55}
+h1{font-size:clamp(1.6rem,5vw,2.5rem);line-height:1.1}h2{font-size:1.15rem}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;color:#8fdec5;text-transform:uppercase}
+.warning{border:1px solid #e4ad57;border-radius:14px;padding:16px;background:#2a2318}
+.panel{margin-top:20px;padding:20px;border:1px solid #3d4955;border-radius:14px;background:#1c242c}
+#drop{border:2px dashed #598575;text-align:center}#drop.over{border-color:#9ef9d7;background:#243b35}
+label{display:block}input{max-width:100%;font:inherit;margin-top:8px}
+a{color:#9ef9d7}#download{display:inline-block;border-radius:9px;background:#9ef9d7;color:#10241f;padding:10px 16px;font-weight:bold;text-decoration:none}
+[hidden]{display:none!important}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}code{overflow-wrap:anywhere}
+small{opacity:.85}#status{min-height:3rem}
+</style>
+</head>
+<body>
+<p class="eyebrow">Unofficial • local file tool • Draft v2</p>
+<h1>GuliKit Hyperlink 2 + GameSir G7 Pro</h1>
+<p>Generate an experimental Draft v2 patch from your own exact official PC05 V2.0 firmware. No uploads, no network calls, no installers, no hardware access or flashing.</p>
+<section class="warning">
+<strong>Warning: flashing modified firmware may brick your adapter.</strong>
+<p>Unofficial experimental project; not endorsed by GuliKit or GameSir. Back up untouched stock firmware before continuing and read the <a href="https://github.com/LanceOsom/pc05-g7-re-notes#bootloader-rollback-stock-recovery">stock recovery steps (opens GitHub when online)</a>. Keep the downloaded patch in a separate folder; never replace your stock backup. The patcher does not flash anything.</p>
+<p>Previously verified setup: GuliKit Hyperlink 2 (PC05 V2.0), GameSir G7 Pro Wuchang, Nintendo Switch Pro USB mode. Other firmware versions, controller variants and receivers are unverified. Share/Capture and rumble are unavailable; known Home-report edge cases remain.</p>
+<label><input id="ack" type="checkbox"> I understand the brick risk and have kept my stock backup.</label>
+</section>
+<section id="drop" class="panel">
+<h2>1. Select your stock firmware</h2>
+<label for="file">Choose PC05_V2.0.bin or drag it here after acknowledging the warning.</label>
+<input id="file" type="file" accept=".bin,application/octet-stream" disabled>
+<p><small>Exact size: 88,392 bytes. A filename alone is not proof of compatibility.</small></p>
+</section>
+<section class="panel" aria-live="polite">
+<h2>2. Verification and download</h2>
+<pre id="status">Acknowledge the warning to select a file.</pre>
+<a id="download" hidden>Download PC05_V2.0_g7_draft.bin</a>
+<p><small>Only an exact stock hash, all five original-byte guards and exact Draft v2 output hash unlock the download. Read-only file access. Your browser controls where downloads are saved; choose a separate location.</small></p>
+</section>
+<details class="panel"><summary>Reference SHA-256 and limitations</summary>
+<p>Official stock: <code>9a3201856e40f64e3a9612e8696f13d62c8c0d9d9c6e4ad0f0b8d05ca19dd37d</code></p>
+<p>Patched Draft v2: <code>5eb062947b64019ddd885da78940fbf799073d0adc5aacb703b12ec63d51aca4</code></p>
+<p>See the <a href="https://github.com/LanceOsom/pc05-g7-re-notes#known-limits">known limits</a> and existing Python CLI for technical details or a fallback if your browser does not support local Web Crypto. Links are optional and require network access only if followed.</p></details>
+<script>
+"use strict";
+const SIZE = 88392;
+const STOCK = "9a3201856e40f64e3a9612e8696f13d62c8c0d9d9c6e4ad0f0b8d05ca19dd37d";
+const DRAFT = "5eb062947b64019ddd885da78940fbf799073d0adc5aacb703b12ec63d51aca4";
+const OUTPUT = "PC05_V2.0_g7_draft.bin";
+// Original-byte guards and six writes mirror patch_pc05_g7.py. No full firmware data.
+const GUARDS = [[86876,"47756c694b697420436f6e74726f6c6c657220585700","Patch 1 name"],[79346,"082902d1112a00d109212160","Patch 3 hook"],[72534,"00f005f8","Patch 4 call"],[45232,"00207047","Patch 6 stub"],[83392,"1f640110","Patch 6 slot"]];
+const WRITES = [[86876,"47616d655369722d47372050726f0000000000000000"],[83040,"0001030406070a0b0d0e1415161711ff"],[79346,"216008293ef4b5aa00bf00bf"],[72534,"00bf00bf"],[72548,"307807280dd002283dd1022a3bd37078c00938704004616821f40031014361602ee00b2a2fd3707900f00f00faf730f9f58805433878c00701d045f4003565607078a0f1800000022081b078a0f18000000200b2fcf7c4fc6081f078a0f180000002a0813079a0f18000000200b2fcf7b7fce081307ac0012082707ac00160820120bde8fc810020bde8fc81"],[83392,"b1e00010"]];
+function fromHex(s) { return Uint8Array.from(s.match(/../g), x => parseInt(x,16)); }
+function toHex(bytes) { return Array.from(bytes, x => x.toString(16).padStart(2,"0")).join(""); }
+async function sha256(bytes) {
+  if (!globalThis.crypto?.subtle) throw new Error("Local Web Crypto is unavailable. Use a current browser that enables it for local files, or the repository's Python CLI; verification is mandatory.");
+  return toHex(new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256",bytes)));
+}
+function checkSize(bytes) {
+  if (bytes.length !== SIZE) throw new Error("Unexpected firmware size: " + bytes.length + " (expected "+SIZE+").");
+}
+function checkGuards(bytes) {
+  checkSize(bytes);
+  for (const [offset, expected, label] of GUARDS) {
+    if (toHex(bytes.subarray(offset,offset+expected.length/2)) !== expected)
+      throw new Error(label+" guard failed at 0x"+offset.toString(16)+".");
+  }
+}
+function applyPatch(bytes) {
+  checkGuards(bytes);
+  const draft = bytes.slice();
+  for (const [offset, data] of WRITES) draft.set(fromHex(data), offset);
+  checkSize(draft);
+  return draft;
+}
+async function checkDraft(bytes) {
+  checkSize(bytes);
+  const hash = await sha256(bytes);
+  if (hash !== DRAFT) throw new Error("Output SHA-256 does not match Draft v2. No download generated.");
+  return hash;
+}
+async function createPatch(bytes) {
+  checkSize(bytes);
+  const stockHash = await sha256(bytes);
+  if (stockHash !== STOCK) throw new Error("Stock SHA-256 mismatch. Do not use this file. Received: "+stockHash);
+  checkGuards(bytes);
+  const draft = applyPatch(bytes);
+  const draftHash = await checkDraft(draft);
+  return {draft,stockHash,draftHash};
+}
+const byId = id => document.getElementById(id);
+const ack = byId("ack"), picker = byId("file"), drop = byId("drop"), status = byId("status"), download = byId("download");
+let activeUrl = null, generation = 0;
+function resetDownload() {
+  download.hidden = true;
+  download.removeAttribute("href");
+  if (activeUrl) URL.revokeObjectURL(activeUrl);
+  activeUrl = null;
+}
+function resetStatus(message) { ++generation; resetDownload(); status.textContent = message; }
+ack.addEventListener("change", () => {
+  picker.disabled = !ack.checked;
+  picker.value = "";
+  resetStatus(ack.checked ? "Select your exact stock firmware." : "Acknowledge the warning to select a file.");
+});
+async function selectFiles(files) {
+  const ticket = ++generation;
+  resetDownload();
+  if (!ack.checked) { status.textContent = "Acknowledge the warning first."; return; }
+  if (files.length !== 1) { status.textContent = "Select exactly one stock firmware file."; return; }
+  const file = files[0];
+  if (file.name.toLowerCase() === OUTPUT.toLowerCase()) {
+    status.textContent = "Select an untouched stock file with a name different from the patch output."; return;
+  }
+  if (file.size !== SIZE) { status.textContent = "Unexpected firmware size: "+file.size+" (expected "+SIZE+")."; return; }
+  status.textContent = "Verifying input and output…";
+  try {
+    const result = await createPatch(new Uint8Array(await file.arrayBuffer()));
+    if (ticket !== generation || !ack.checked) return;
+    activeUrl = URL.createObjectURL(new Blob([result.draft],{type:"application/octet-stream"}));
+    download.href = activeUrl;
+    download.download = OUTPUT;
+    download.hidden = false;
+    status.textContent = "Stock verified: "+result.stockHash+"\nAll 5 original-byte guards passed.\nOutput verified: "+result.draftHash+"\nReady for download (not flashed).";
+  } catch (err) {
+    if (ticket !== generation) return;
+    resetDownload();
+    status.textContent = "STOP: "+err.message;
+  }
+}
+picker.addEventListener("change", () => { void selectFiles(Array.from(picker.files)); picker.value = ""; });
+drop.addEventListener("dragover", e => { e.preventDefault(); if (ack.checked) drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); void selectFiles(Array.from(e.dataTransfer.files)); });
+window.addEventListener("dragover", e=>e.preventDefault());
+window.addEventListener("drop", e=>e.preventDefault());
+window.addEventListener("pagehide", () => { ++generation; resetDownload(); });
+</script>
+</body>
+</html>
