@@ -1,9 +1,9 @@
 name: Offline patcher safety checks
 on:
   push:
-    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','.github/workflows/offline-patcher.yml']
+    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','tests/browser_smoke.cjs','.github/workflows/offline-patcher.yml']
   pull_request:
-    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','.github/workflows/offline-patcher.yml']
+    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','tests/browser_smoke.cjs','.github/workflows/offline-patcher.yml']
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,5 @@ jobs:
         run: python -m py_compile patch_pc05_g7.py
       - name: Offline UI and synthetic parity checks
         run: node --test tests/offline_patcher.test.cjs
+      - name: Real offline Chrome file picker and drag-drop smoke test
+        run: node tests/browser_smoke.cjs
