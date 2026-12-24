@@ -97,10 +97,19 @@ async function run() {
     assert.equal(await evaluate("document.querySelector('#download').hasAttribute('href')"),false);
     console.log("PASS: revoking acknowledgement closes download and disables picker");
   } finally {
+    if(socket?.readyState===WebSocket.OPEN) {
+      // Ask Chrome to close cleanly, allowing child processes to flush the temporary profile.
+      socket.send(JSON.stringify({id:999999,method:"Browser.close"}));
+    }
+    const exit = chrome.exitCode !== null || chrome.signalCode !== null
+      ? Promise.resolve() : new Promise(resolve=>chrome.once("exit",resolve));
+    await Promise.race([exit,delay(5000)]);
+    if(chrome.exitCode===null && chrome.signalCode===null) {
+      chrome.kill("SIGTERM");
+      await Promise.race([exit,delay(5000)]);
+    }
     if(socket)socket.close();
-    chrome.kill();
-    await Promise.race([new Promise(resolve=>chrome.on("exit",resolve)),delay(1000)]);
-    fs.rmSync(tmp,{recursive:true,force:true,maxRetries:3,retryDelay:100});
+    await fs.promises.rm(tmp,{recursive:true,force:true,maxRetries:10,retryDelay:300});
   }
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
