@@ -58,6 +58,7 @@ async function run() {
       return r.result.value;
     };
     await cdp("Page.enable");
+    await cdp("Emulation.setDeviceMetricsOverride",{width:960,height:1000,deviceScaleFactor:1,mobile:false});
     await cdp("Network.enable");
     await cdp("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     const url=pathToFileURL(path.resolve("pc05_g7_offline.html")).href;
@@ -68,6 +69,13 @@ async function run() {
     assert.equal(await evaluate("document.querySelector('#download').hidden"),true);
     await evaluate("document.querySelector('#ack').click()");
     assert.equal(await evaluate("document.querySelector('#file').disabled"),false);
+    fs.mkdirSync("test-artifacts",{recursive:true});
+    const screenshot=async name=>{
+      const {cssContentSize}=await cdp("Page.getLayoutMetrics");
+      const {data}=await cdp("Page.captureScreenshot",{format:"png",captureBeyondViewport:true,clip:{x:0,y:0,width:cssContentSize.width,height:cssContentSize.height,scale:1}});
+      fs.writeFileSync(path.join("test-artifacts",name+".png"),Buffer.from(data,"base64"));
+    };
+    await screenshot("01-ready-no-firmware");
     const {root}=await cdp("DOM.getDocument");
     const {nodeId}=await cdp("DOM.querySelector",{nodeId:root.nodeId,selector:"#file"});
     await cdp("DOM.setFileInputFiles",{files:[small],nodeId});
@@ -79,6 +87,7 @@ async function run() {
     assert.equal(await evaluate("document.querySelector('#download').hidden"),true);
     assert.equal(fs.readFileSync(fake).equals(Buffer.alloc(88392,0xA5)),true);
     console.log("PASS: real browser Web Crypto rejects exact-length synthetic file; file unchanged");
+    await screenshot("02-synthetic-wrong-hash-rejected");
     await evaluate("(()=>{const dt=new DataTransfer();dt.items.add(new File([new Uint8Array(3)],'artificial.bin'));document.querySelector('#drop').dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));})()");
     await waitFor(()=>evaluate("document.querySelector('#status').textContent.includes('Unexpected firmware size: 3')"),"drag and drop rejects malformed input");
     assert.equal(await evaluate("document.querySelector('#download').hidden"),true);
