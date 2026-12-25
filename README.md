@@ -60,3 +60,6 @@ python patch_pc05_g7.py --input PC05_V2.0.bin --output PC05_V2.0_g7_draft.bin
 3. Wait for the drive to auto-unmount and reboot (do not unplug mid-write).
 
 See [docs/offsets.md](docs/offsets.md) for full address tables and offline fuzzer results.
+## License
+
+The original source code, tests, and original documentation in this repository are licensed under the [MIT License](LICENSE), copyright (c) 2026 LanceOsom. This grant does not cover third-party firmware, vendor-owned code or excerpts, or third-party trademarks. Their respective rights holders retain their rights; no permission to redistribute vendor firmware is granted. The experimental firmware risk notice above remains applicable.
