@@ -1,31 +1,41 @@
 name: Offline patcher safety checks
 on:
   push:
-    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','tests/browser_smoke.cjs','.github/workflows/offline-patcher.yml']
+    branches: [main]
   pull_request:
-    paths: ['pc05_g7_offline.html','patch_pc05_g7.py','tests/offline_patcher.test.cjs','tests/browser_smoke.cjs','.github/workflows/offline-patcher.yml']
-permissions:
-  contents: read
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions: {}
 jobs:
   synthetic-parity:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Verify Python syntax
-        run: python -m py_compile patch_pc05_g7.py
+        run: python -B -m py_compile patch_pc05_g7.py tests/test_patch_pc05_g7.py
+      - name: Python synthetic CLI and repo guardrail checks
+        run: python -B -m unittest discover -s tests -p "test_*.py" -v
       - name: Offline UI and synthetic parity checks
         run: node --test tests/offline_patcher.test.cjs
       - name: Real offline Chrome file picker and drag-drop smoke test
         run: node tests/browser_smoke.cjs
       - name: Upload actual browser screenshots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: offline-patcher-browser-screenshots
           path: test-artifacts/*.png
           if-no-files-found: error
+          retention-days: 7
