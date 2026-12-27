@@ -4,6 +4,10 @@ Reverse-engineering notes and a standalone, stdlib-only Python CLI patcher for e
 
 > **Disclaimer / Risk Notice:** This is an **unofficial, experimental** reverse-engineering project and is **not** affiliated with or endorsed by GuliKit or GameSir. Flashing modified firmware carries brick risk. **No firmware binaries are distributed in this repository**—you must supply your own official `PC05_V2.0.bin`. Always keep a backup of stock `PC05_V2.0.bin` for bootloader recovery.
 
+![8-bit illustration: the stock PC05 has no slot for the G7 Pro, the patcher verifies the stock file and builds the Draft v2 image, then the G7 Pro pairs](assets/pc05-g7-demo.gif)
+
+*Illustration, not real footage. Terminal lines are what `patch_pc05_g7.py` prints, with values from this README; hashes are trimmed.*
+
 ## Reference Hashes
 
 | Image | Size | SHA-256 |
